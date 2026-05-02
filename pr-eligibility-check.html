@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Canada PR Eligibility Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ── Widget wrapper — safe to drop into Elementor Custom HTML ── */
+  .pr-widget {
+    --red:      #d1001f;
+    --red-dark: #a8001a;
+    --maple:    #ff2d2d;
+    --cream:    #fdf7f0;
+    --dark:     #1a1a2e;
+    --mid:      #3d3d5c;
+    --soft:     #8888a8;
+    --border:   #e2ddd8;
+    --white:    #ffffff;
+    --success:  #1d6f42;
+    --warning:  #b45309;
+    --fail:     #991b1b;
+
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    color: var(--dark);
+    background: var(--cream);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  .pr-card {
+    background: var(--white);
+    border-radius: 20px;
+    box-shadow:
+      0 4px 6px rgba(0,0,0,.04),
+      0 20px 60px rgba(0,0,0,.09);
+    width: 100%;
+    max-width: 520px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ── Header ── */
+  .pr-header {
+    background: var(--dark);
+    padding: 2.2rem 2.4rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .pr-header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, var(--red) 0%, transparent 70%);
+    opacity: .25;
+    pointer-events: none;
+  }
+  .pr-flag {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin-bottom: 1rem;
+  }
+  .pr-flag .bar { width: 22px; height: 14px; }
+  .pr-flag .bar-red { background: var(--red); border-radius: 2px; }
+  .pr-flag .bar-white {
+    width: 28px;
+    background: rgba(255,255,255,.12);
+    border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .maple-leaf { color: var(--maple); font-size: 11px; line-height: 1; }
+  .pr-flag-label {
+    font-size: .72rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,.5);
+    font-weight: 500;
+  }
+  .pr-header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.5rem, 4vw, 1.9rem);
+    color: var(--white);
+    line-height: 1.2;
+    margin-bottom: .4rem;
+  }
+  .pr-header p {
+    font-size: .85rem;
+    color: rgba(255,255,255,.55);
+    line-height: 1.5;
+  }
+
+  /* ── Body ── */
+  .pr-body { padding: 2rem 2.4rem 2.4rem; }
+
+  .pr-field { margin-bottom: 1.4rem; }
+  .pr-field label {
+    display: block;
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--soft);
+    margin-bottom: .5rem;
+  }
+  .pr-field label span {
+    color: var(--red);
+    margin-right: .2rem;
+  }
+  .pr-select-wrap { position: relative; }
+  .pr-select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 1rem; top: 50%;
+    transform: translateY(-50%);
+    color: var(--soft);
+    font-size: .85rem;
+    pointer-events: none;
+  }
+  .pr-select {
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--cream);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: .78rem 2.5rem .78rem 1rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .95rem;
+    color: var(--dark);
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+    outline: none;
+  }
+  .pr-select:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(209,0,31,.1);
+  }
+
+  /* ── Button ── */
+  .pr-btn {
+    width: 100%;
+    margin-top: .6rem;
+    padding: .95rem 1rem;
+    background: var(--red);
+    color: var(--white);
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+    cursor: pointer;
+    transition: background .2s, transform .1s, box-shadow .2s;
+    box-shadow: 0 4px 14px rgba(209,0,31,.35);
+  }
+  .pr-btn:hover { background: var(--red-dark); box-shadow: 0 6px 20px rgba(209,0,31,.45); }
+  .pr-btn:active { transform: translateY(1px); box-shadow: 0 2px 8px rgba(209,0,31,.3); }
+
+  /* ── Result ── */
+  .pr-result {
+    margin-top: 1.5rem;
+    border-radius: 12px;
+    padding: 1.3rem 1.4rem;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .35s ease, transform .35s ease;
+    pointer-events: none;
+  }
+  .pr-result.show {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .pr-result.eligible   { background: #ecfdf5; border: 1.5px solid #6ee7b7; }
+  .pr-result.possible   { background: #fffbeb; border: 1.5px solid #fcd34d; }
+  .pr-result.ineligible { background: #fef2f2; border: 1.5px solid #fca5a5; }
+
+  .pr-result-icon { font-size: 1.6rem; margin-bottom: .5rem; display: block; }
+
+  .pr-result-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    margin-bottom: .4rem;
+  }
+  .pr-result.eligible   .pr-result-title { color: var(--success); }
+  .pr-result.possible   .pr-result-title { color: var(--warning); }
+  .pr-result.ineligible .pr-result-title { color: var(--fail); }
+
+  .pr-result-body { font-size: .88rem; line-height: 1.6; color: var(--mid); }
+
+  .pr-score-bar-wrap { margin-top: .9rem; }
+  .pr-score-label {
+    display: flex; justify-content: space-between;
+    font-size: .75rem; font-weight: 600; color: var(--soft);
+    margin-bottom: .35rem;
+    text-transform: uppercase; letter-spacing: .05em;
+  }
+  .pr-score-track {
+    height: 7px;
+    background: rgba(0,0,0,.07);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .pr-score-fill {
+    height: 100%; border-radius: 99px;
+    transition: width .6s cubic-bezier(.22,1,.36,1);
+    width: 0%;
+  }
+  .eligible   .pr-score-fill { background: #10b981; }
+  .possible   .pr-score-fill { background: #f59e0b; }
+  .ineligible .pr-score-fill { background: #ef4444; }
+
+  /* ── Footer ── */
+  .pr-footer {
+    border-top: 1px solid var(--border);
+    padding: .9rem 2.4rem;
+    font-size: .72rem;
+    color: var(--soft);
+    text-align: center;
+  }
+
+  /* ── Mobile ── */
+  @media (max-width: 480px) {
+    .pr-body { padding: 1.6rem 1.4rem 2rem; }
+    .pr-header { padding: 1.8rem 1.4rem 1.5rem; }
+    .pr-footer { padding: .9rem 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ✅ Everything inside .pr-widget is safe to paste into Elementor Custom HTML -->
+<div class="pr-widget">
+  <div class="pr-card">
+
+    <!-- Header -->
+    <div class="pr-header">
+      <div class="pr-flag">
+        <div class="bar bar-red"></div>
+        <div class="bar bar-white"><span class="maple-leaf">✦</span></div>
+        <div class="bar bar-red"></div>
+        <span class="pr-flag-label">Canada Immigration</span>
+      </div>
+      <h1>PR Eligibility<br>Checker</h1>
+      <p>Answer 3 quick questions to get an instant assessment of your permanent residency prospects.</p>
+    </div>
+
+    <!-- Form -->
+    <div class="pr-body">
+
+      <div class="pr-field">
+        <label><span>01</span> Your Age Group</label>
+        <div class="pr-select-wrap">
+          <select class="pr-select" id="age">
+            <option value="">— Select your age —</option>
+            <option value="3">18 – 29  (Peak CRS points)</option>
+            <option value="2">30 – 35  (Strong range)</option>
+            <option value="1">36 – 44  (Moderate range)</option>
+            <option value="0">45 +      (Reduced points)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pr-field">
+        <label><span>02</span> Highest Education Level</label>
+        <div class="pr-select-wrap">
+          <select class="pr-select" id="education">
+            <option value="">— Select your education —</option>
+            <option value="3">Master's / PhD</option>
+            <option value="2">Bachelor's Degree (3+ yrs)</option>
+            <option value="1">Diploma / Trade Certificate</option>
+            <option value="0">High School or below</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pr-field">
+        <label><span>03</span> English Proficiency (IELTS / CLB)</label>
+        <div class="pr-select-wrap">
+          <select class="pr-select" id="english">
+            <option value="">— Select your score —</option>
+            <option value="3">CLB 9+ / IELTS 7.5+ (Excellent)</option>
+            <option value="2">CLB 7–8 / IELTS 6.0–7.0 (Good)</option>
+            <option value="1">CLB 5–6 / IELTS 5.0–5.5 (Fair)</option>
+            <option value="0">Below CLB 5 / IELTS &lt; 5.0 (Weak)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="pr-btn" onclick="checkEligibility()">
+        Check My Eligibility →
+      </button>
+
+      <!-- Result panel -->
+      <div class="pr-result" id="result">
+        <span class="pr-result-icon" id="result-icon"></span>
+        <div class="pr-result-title" id="result-title"></div>
+        <div class="pr-result-body" id="result-body"></div>
+        <div class="pr-score-bar-wrap">
+          <div class="pr-score-label">
+            <span>Estimated CRS Profile</span>
+            <span id="score-pct"></span>
+          </div>
+          <div class="pr-score-track">
+            <div class="pr-score-fill" id="score-fill"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="pr-footer">
+      ⚠️ This tool provides a general indication only and is not legal immigration advice.<br>
+      Always consult a Regulated Canadian Immigration Consultant (RCIC).
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function checkEligibility() {
+    const age  = document.getElementById('age').value;
+    const edu  = document.getElementById('education').value;
+    const eng  = document.getElementById('english').value;
+
+    if (age === '' || edu === '' || eng === '') {
+      alert('Please answer all three questions before checking eligibility.');
+      return;
+    }
+
+    const score = parseInt(age) + parseInt(edu) + parseInt(eng); // 0 – 9
+
+    const result  = document.getElementById('result');
+    const icon    = document.getElementById('result-icon');
+    const title   = document.getElementById('result-title');
+    const body    = document.getElementById('result-body');
+    const fill    = document.getElementById('score-fill');
+    const pctLbl  = document.getElementById('score-pct');
+
+    // Remove previous state classes
+    result.classList.remove('eligible', 'possible', 'ineligible', 'show');
+
+    const outcomes = {
+      high: {
+        cls: 'eligible',
+        icon: '🍁',
+        title: 'Strong PR Candidate',
+        body: 'Your profile looks competitive for Canada\'s Express Entry pool. With a high CRS score in this range, you have a solid chance of receiving an Invitation to Apply (ITA). We recommend setting up your Express Entry profile and exploring Federal Skilled Worker or Canadian Experience Class streams.',
+        pct: score === 9 ? 92 : 78,
+      },
+      mid: {
+        cls: 'possible',
+        icon: '⚡',
+        title: 'Possible — With Improvements',
+        body: 'You may qualify, but your profile could be stronger. Consider boosting your language score, getting a provincial nomination (PNP), or gaining Canadian work experience — all of which can add significant CRS points and improve your chances considerably.',
+        pct: 52,
+      },
+      low: {
+        cls: 'ineligible',
+        icon: '📋',
+        title: 'Not Yet Ready for Express Entry',
+        body: 'Based on your current profile, you\'re below the typical CRS cut-off for Express Entry draws. The good news: Canada has many pathways. Provincial Nominee Programs (PNP), Atlantic Immigration Program, or Rural and Northern Immigration Pilot may be more accessible. A licensed RCIC can map the right route for you.',
+        pct: 22,
+      },
+    };
+
+    const o = score >= 7 ? outcomes.high : score >= 4 ? outcomes.mid : outcomes.low;
+
+    // Small delay so the transition fires after class is added
+    requestAnimationFrame(() => {
+      result.classList.add(o.cls);
+      icon.textContent  = o.icon;
+      title.textContent = o.title;
+      body.textContent  = o.body;
+      pctLbl.textContent = o.pct + '%';
+      fill.style.width  = '0%';
+
+      requestAnimationFrame(() => {
+        result.classList.add('show');
+        setTimeout(() => { fill.style.width = o.pct + '%'; }, 80);
+      });
+    });
+
+    // Scroll result into view on mobile
+    setTimeout(() => {
+      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 120);
+  }
+</script>
+
+</body>
+</html>
